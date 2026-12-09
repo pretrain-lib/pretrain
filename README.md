@@ -191,15 +191,6 @@ Notes: `.pt` files are loaded with `weights_only=True` for safety. GGUF quantiza
 
 TF32 matmuls and cuDNN autotuning are switched on automatically, and AdamW uses the fused CUDA kernel when it can.
 
-## Development
-
-```bash
-pip install -e ".[dev]"
-pytest
-python -m build        # dist/pretrain-*.whl and .tar.gz
-twine upload dist/*    # publish to PyPI
-```
-
 ## License
 
 CC0 1.0
