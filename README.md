@@ -129,6 +129,21 @@ model = PretrainLM(text_config("mini", vocab_size=tok.vocab_size))
 Trainer(model, ds, TrainConfig(max_steps=1000, batch_size=32, output_dir="runs/x")).train()
 ```
 
+### Share on the Hugging Face Hub and open from it
+
+```bash
+huggingface-cli login
+pretrain push --model runs/my-lm/final --repo your-name/my-lm               # private by default, adds a model card
+pretrain generate --model your-name/my-lm --prompt "Once upon a time"      # anyone with access can open it
+pretrain push --model runs/my-lm/final --repo your-name/my-lm-hf --hf-format   # also opens in transformers & other tools
+```
+
+```python
+from pretrain import load_model, push_to_hub
+push_to_hub("runs/my-lm/final", "your-name/my-lm")
+model = load_model("your-name/my-lm")        # text or image models made with pretrain
+```
+
 ## 3. Fine-tune a text model (LoRA / QLoRA / full)
 
 ```bash
