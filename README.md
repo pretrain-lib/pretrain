@@ -1,5 +1,5 @@
 <div align="center">
-  <img id="logo" src="docs/logo.png" width="200px">
+  <img id="logo" src="docs/logo_white.png" width="200px">
   <br>
   <span>Build, pretrain and fine-tune AI models, convert weights between formats, and find out what your GPU can train, all from one library.</span>
   <hr>
