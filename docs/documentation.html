@@ -637,6 +637,22 @@ model.save_hf("runs/&lt;your-model&gt;-hf", tokenizer=load_tokenizer("runs/&lt;y
 
 hf_model = AutoModelForCausalLM.from_pretrained("runs/&lt;your-model&gt;-hf")</code></pre>
 
+    <h3>Share on the Hub and open from it</h3>
+    <p>
+      Upload a trained model, then open it anywhere by its repo id. Text and image models made with
+      pretrain both work. Add <code>--hf-format</code> to upload the standard Llama export, so it also
+      opens in <code>transformers</code> and other tools.
+    </p>
+
+    <pre><code class="language-bash">huggingface-cli login
+pretrain push --model runs/&lt;your-model&gt;/final --repo &lt;your-name&gt;/&lt;model-name&gt;
+pretrain generate --model &lt;your-name&gt;/&lt;model-name&gt; --prompt "Once upon a time"</code></pre>
+
+    <pre><code class="language-python">from pretrain import load_model, push_to_hub
+
+push_to_hub("runs/&lt;your-model&gt;/final", "&lt;your-name&gt;/&lt;model-name&gt;")   # private by default
+model = load_model("&lt;your-name&gt;/&lt;model-name&gt;")</code></pre>
+
     <h3>Lower-level API</h3>
 
     <pre><code class="language-python">from pretrain.models import PretrainLM, text_config
