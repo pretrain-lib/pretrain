@@ -1,739 +1,904 @@
 <!DOCTYPE html>
-
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-     <meta charset="UTF-8">
-     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-     <meta name="description" content="Pretrain is a PyTorch toolkit to build, pretrain, fine-tune, benchmark and convert AI models.">
-     <title>pretrain — PyTorch AI Toolkit</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="pretrain is a PyTorch toolkit to build, pretrain, fine-tune, benchmark and convert AI models.">
+  <title>pretrain — PyTorch AI Toolkit</title>
 
-     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+  <script>
+    // Apply the saved theme before paint to avoid a flash.
+    try {
+      const t = localStorage.getItem("pretrain-theme");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    } catch (_) {}
+  </script>
 
-     <style>
-       :root {
-         color-scheme: dark;
-         --bg: #101010;
-         --surface: #191919;
-         --text: #ededed;
-         --muted: #999999;
-         --border: #2b2b2b;
-         --accent: #a18bff;
-         --code: #151515;
-         --code-text: #e5e7eb;
-         --button: #242424;
-       }
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
 
-       [data-theme="light"] {
-         color-scheme: light;
-         --bg: #ffffff;
-         --surface: #f7f7f8;
-         --text: #171717;
-         --muted: #737373;
-         --border: #e5e5e5;
-         --accent: #6d5dfc;
-         --code: #171717;
-         --code-text: #e5e7eb;
-         --button: #f1f1f1;
-       }
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0c0e;
+      --bg-soft: #111114;
+      --surface: #16161a;
+      --surface-2: #1c1c21;
+      --text: #ececf1;
+      --muted: #9a9aa5;
+      --border: #26262d;
+      --accent: #ffffff;
+      --accent-soft: rgb(255 255 255 / 6%);
+      --on-accent: #0c0c0e;
+      --code: #121215;
+      --code-head: #18181c;
+      --code-text: #e5e7eb;
+      --shadow: 0 1px 0 rgb(255 255 255 / 3%) inset, 0 10px 30px -18px rgb(0 0 0 / 70%);
+      --radius: 12px;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
 
-       * {
-         box-sizing: border-box;
-       }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #ffffff;
+      --bg-soft: #fafafb;
+      --surface: #f6f6f8;
+      --surface-2: #efeff3;
+      --text: #16161a;
+      --muted: #6b6b76;
+      --border: #e6e6eb;
+      --accent: #111114;
+      --accent-soft: rgb(0 0 0 / 5%);
+      --on-accent: #ffffff;
+      --code: #15151a;
+      --code-head: #1d1d23;
+      --code-text: #e5e7eb;
+      --shadow: 0 10px 30px -20px rgb(20 20 40 / 25%);
+    }
 
-       html {
-         scroll-behavior: smooth;
-         scroll-padding-top: 30px;
-       }
+    * { box-sizing: border-box; }
 
-       body {
-         margin: 0;
-         background: var(--bg);
-         color: var(--text);
-         font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-         line-height: 1.7;
-         transition: background .2s, color .2s;
-       }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 
-       a {
-         color: var(--accent);
-         text-decoration: none;
-       }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color .2s ease, color .2s ease;
+    }
 
-       a:hover {
-         text-decoration: underline;
-       }
+    a { color: var(--text); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+    a:hover { text-decoration-color: var(--text); }
+    .brand, .topnav a, .toc a, .btn, h2 a.anchor { text-decoration: none; }
 
-       .theme-toggle {
-         position: fixed;
-         top: 18px;
-         right: 20px;
-         z-index: 100;
-         width: 43px;
-         height: 43px;
-         border: 1px solid var(--border);
-         border-radius: 12px;
-         background: var(--surface);
-         color: var(--text);
-         font-size: 25px;
-         cursor: pointer;
-         display: grid;
-         place-items: center;
-         transition: background .2s, transform .2s;
-       }
+    /* ---------- top bar ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: saturate(160%) blur(12px);
+      -webkit-backdrop-filter: saturate(160%) blur(12px);
+      background: color-mix(in srgb, var(--bg) 78%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
 
-       .theme-toggle:hover {
-         transform: rotate(20deg);
-         background: var(--button);
-       }
+    .topbar-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      height: 60px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
 
-       .container {
-         max-width: 920px;
-         margin: auto;
-         padding: 48px 24px 80px;
-       }
+    .brand {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+      letter-spacing: -.02em;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand span { color: var(--muted); }
 
-       .hero {
-         text-align: center;
-         padding: 45px 0 35px;
-         border-bottom: 1px solid var(--border);
-         margin-bottom: 40px;
-       }
+    .topnav { display: flex; align-items: center; gap: 4px; }
 
-       .hero img {
-         width: 200px;
-         max-width: 65%;
-         height: auto;
-         object-fit: contain;
-       }
+    .topnav a {
+      color: var(--muted);
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+    .topnav a:hover { color: var(--text); background: var(--surface); text-decoration: none; }
 
-       .hero p {
-         max-width: 680px;
-         margin: 20px auto 0;
-         color: var(--muted);
-         font-size: 17px;
-       }
+    .theme-toggle {
+      width: 36px;
+      height: 36px;
+      margin-left: 6px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background-color .15s ease, border-color .15s ease;
+    }
+    .theme-toggle:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .theme-toggle svg { width: 17px; height: 17px; }
+    .theme-toggle .icon-sun { display: none; }
+    [data-theme="light"] .theme-toggle .icon-sun { display: block; }
+    [data-theme="light"] .theme-toggle .icon-moon { display: none; }
 
-       h1, h2, h3 {
-         line-height: 1.3;
-         letter-spacing: -.035em;
-       }
+    /* ---------- layout ---------- */
+    .container { max-width: 980px; margin: 0 auto; padding: 0 24px 90px; }
 
-       h2 {
-         margin-top: 55px;
-         padding-bottom: 12px;
-         border-bottom: 1px solid var(--border);
-         font-size: 26px;
-       }
+    /* ---------- hero ---------- */
+    .hero {
+      text-align: center;
+      padding: 72px 0 52px;
+      position: relative;
+    }
 
-       h3 {
-         margin-top: 32px;
-         font-size: 19px;
-       }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -40px 10% auto;
+      height: 300px;
+      background: radial-gradient(ellipse at center, var(--accent-soft), transparent 70%);
+      pointer-events: none;
+      z-index: -1;
+    }
 
-       p, li {
-         font-size: 15px;
-       }
+    .hero img {
+      width: 220px;
+      max-width: 70%;
+      height: auto;
+    }
+    [data-theme="light"] .hero img { filter: invert(1); }
 
-       ul {
-         padding-left: 24px;
-       }
+    .hero .tagline {
+      max-width: 640px;
+      margin: 22px auto 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.6;
+    }
 
-       li {
-         margin: 9px 0;
-       }
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 30px;
+    }
 
-       :not(pre) > code {
-         background: var(--surface);
-         padding: 3px 6px;
-         border-radius: 5px;
-         font-family: "SFMono-Regular", Consolas, monospace;
-         font-size: .88em;
-       }
+    .install-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 10px 14px 10px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .install-pill .dollar { color: var(--muted); user-select: none; }
+    .install-pill button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .install-pill button:hover { color: var(--text); background: var(--surface-2); }
 
-       .code-wrapper {
-         position: relative;
-         margin: 18px 0 25px;
-       }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+    .btn:hover { text-decoration: none; opacity: .86; }
 
-       pre {
-         overflow-x: auto;
-         background: var(--code) !important;
-         color: var(--code-text);
-         padding: 22px 20px;
-         padding-top: 48px;
-         border-radius: 10px;
-         margin: 0;
-         line-height: 1.65;
-         font-size: 13px;
-         border: 1px solid var(--border);
-         tab-size: 4;
-       }
+    .stack {
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .stack code { font-size: 12.5px; }
 
-       pre code {
-         font-family: "SFMono-Regular", Consolas, monospace;
-         text-shadow: none !important;
-       }
+    /* ---------- feature grid ---------- */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 8px 0 18px;
+    }
 
-       .copy-button {
-         position: absolute;
-         top: 9px;
-         right: 9px;
-         z-index: 2;
-         background: #292929;
-         color: #eeeeee;
-         border: 1px solid #444444;
-         border-radius: 6px;
-         padding: 6px 11px;
-         font-size: 12px;
-         cursor: pointer;
-         transition: background .2s;
-       }
+    .feature {
+      padding: 20px 20px 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-soft);
+      box-shadow: var(--shadow);
+    }
+    .feature h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      letter-spacing: -.01em;
+    }
+    .feature p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+    .feature .ico {
+      width: 32px; height: 32px;
+      display: grid; place-items: center;
+      border-radius: 9px;
+      margin-bottom: 12px;
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 16px;
+    }
 
-       .copy-button:hover {
-         background: #414141;
-       }
+    /* ---------- table of contents ---------- */
+    .toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 34px 0 10px;
+      padding: 0;
+      list-style: none;
+    }
+    .toc a {
+      display: inline-block;
+      padding: 6px 13px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 13px;
+      background: var(--bg-soft);
+    }
+    .toc a:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); text-decoration: none; }
 
-       .copy-button.copied {
-         color: #86efac;
-         border-color: #3c7650;
-       }
+    /* ---------- typography ---------- */
+    h1, h2, h3 { line-height: 1.3; letter-spacing: -.025em; }
 
-       table {
-         width: 100%;
-         border-collapse: collapse;
-         margin: 20px 0;
-         font-size: 14px;
-         display: block;
-         overflow-x: auto;
-       }
+    section { margin-top: 64px; }
 
-       th, td {
-         text-align: left;
-         padding: 12px;
-         border-bottom: 1px solid var(--border);
-         white-space: nowrap;
-       }
+    h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin: 0 0 14px;
+      font-size: 26px;
+    }
+    h2 .num {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      transform: translateY(-3px);
+    }
+    h2 a.anchor { color: inherit; }
+    h2 a.anchor:hover { text-decoration: none; opacity: .75; }
 
-       th {
-         background: var(--surface);
-         font-weight: 650;
-       }
+    h3 { margin: 34px 0 8px; font-size: 18px; }
 
-       blockquote {
-         border-left: 3px solid var(--accent);
-         padding: 8px 18px;
-         margin: 20px 0;
-         color: var(--muted);
-         background: var(--surface);
-         border-radius: 0 7px 7px 0;
-       }
+    .lead { color: var(--muted); margin-top: 0; }
 
-       .toc {
-         background: var(--surface);
-         border: 1px solid var(--border);
-         border-radius: 10px;
-         padding: 20px 24px;
-         margin: 30px 0;
-       }
+    p, li { font-size: 15px; }
+    ul { padding-left: 22px; }
+    li { margin: 6px 0; }
+    li::marker { color: var(--muted); }
 
-       .toc strong {
-         display: block;
-         margin-bottom: 10px;
-       }
+    :not(pre) > code {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: .86em;
+    }
 
-       .toc ul {
-         margin: 0;
-         columns: 2;
-       }
+    /* ---------- code blocks ---------- */
+    .code-wrapper {
+      margin: 16px 0 22px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--code);
+      box-shadow: var(--shadow);
+    }
 
-       .toc li {
-         margin: 5px 0;
-       }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 38px;
+      padding: 0 8px 0 14px;
+      background: var(--code-head);
+      border-bottom: 1px solid #26262c;
+    }
+    .code-lang {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: #8a8a96;
+    }
 
-       .note {
-         padding: 15px 18px;
-         border: 1px solid var(--border);
-         border-radius: 9px;
-         background: var(--surface);
-         margin: 20px 0;
-         font-size: 14px;
-       }
+    .copy-button {
+      background: transparent;
+      color: #a8a8b3;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .copy-button:hover { background: #2a2a31; color: #f1f1f4; }
+    .copy-button.copied { color: #ffffff; }
 
-       footer {
-         text-align: center;
-         border-top: 1px solid var(--border);
-         margin-top: 70px;
-         padding-top: 25px;
-         color: var(--muted);
-         font-size: 13px;
-       }
+    pre[class*="language-"], pre {
+      margin: 0 !important;
+      padding: 18px 20px !important;
+      background: var(--code) !important;
+      color: var(--code-text);
+      overflow-x: auto;
+      font-size: 13.2px;
+      line-height: 1.7;
+      border: 0;
+      border-radius: 0;
+      tab-size: 4;
+    }
+    pre code, code[class*="language-"] {
+      font-family: var(--mono) !important;
+      text-shadow: none !important;
+      background: none !important;
+    }
 
+    /* ---------- callouts, tables ---------- */
+    .note {
+      display: flex;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      margin: 20px 0;
+      font-size: 14px;
+    }
+    .note::before { content: "i"; flex: 0 0 20px; height: 20px; display: grid; place-items: center;
+      border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 700 12px/1 var(--mono); margin-top: 2px; }
+    .note p { margin: 0; font-size: 14px; }
 
-       .pr-status {
-         display:flex; align-items:center; justify-content:space-between;
-         gap:18px; max-width:680px; margin:28px auto 34px; padding:20px 24px;
-         border:1px solid var(--border); border-radius:16px;
-         background:var(--surface); text-align:left;
-       }
-       .pr-status-copy { min-width:0; }
-       .pr-status-eyebrow {
-         display:block; margin-bottom:5px; color:var(--muted);
-         font-size:11px; font-weight:750; letter-spacing:.12em; text-transform:uppercase;
-       }
-       .pr-status-title { margin:0; font-size:19px; font-weight:750; letter-spacing:-.025em; line-height:1.3; }
-       .pr-status-detail { margin:6px 0 0; color:var(--muted); font-size:13px; line-height:1.45; }
-       .pr-status-badge {
-         display:inline-flex; flex:0 0 auto; align-items:center; gap:10px;
-         min-height:48px; padding:10px 17px; border:1px solid var(--border);
-         border-radius:999px; background:var(--button); color:var(--text);
-         font-size:14px; font-weight:800; white-space:nowrap;
-       }
-       .pr-status-dot { width:11px; height:11px; border-radius:50%; background:#a3a3a3; }
-       .pr-status[data-state="approved"] .pr-status-badge,
-       .pr-status[data-state="merged"] .pr-status-badge {
-         border-color:#238636; background:color-mix(in srgb,#238636 13%,var(--surface)); color:#3fb950;
-       }
-       .pr-status[data-state="approved"] .pr-status-dot,
-       .pr-status[data-state="merged"] .pr-status-dot { background:#3fb950; box-shadow:0 0 0 4px rgb(63 185 80 / 16%); }
-       .pr-status[data-state="changes"] .pr-status-badge {
-         border-color:#da3633; background:color-mix(in srgb,#da3633 12%,var(--surface)); color:#ff7b72;
-       }
-       .pr-status[data-state="changes"] .pr-status-dot { background:#ff7b72; box-shadow:0 0 0 4px rgb(255 123 114 / 16%); }
-       .pr-status[data-state="pending"] .pr-status-dot,
-       .pr-status[data-state="checking"] .pr-status-dot { background:#d29922; box-shadow:0 0 0 4px rgb(210 153 34 / 16%); }
-       .pr-status-link { display:inline-block; margin-top:8px; font-size:12px; font-weight:650; }
-       @media (max-width:600px) {
-         .pr-status { align-items:flex-start; flex-direction:column; padding:18px; }
-       }
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      margin: 18px 0;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    th { background: var(--surface); font-weight: 650; font-size: 13px; color: var(--muted); }
+    tbody tr:hover td { background: var(--bg-soft); }
 
-       @media (max-width: 600px) {
-         .container {
-           padding: 25px 17px 50px;
-         }
+    .formats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+    .formats span {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+    }
 
-         .hero {
-           padding-top: 45px;
-         }
+    /* ---------- footer ---------- */
+    footer {
+      margin-top: 90px;
+      padding: 28px 0 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    footer strong { color: var(--text); font-family: var(--mono); }
 
-         h2 {
-           font-size: 23px;
-         }
+    @media (max-width: 820px) {
+      .features { grid-template-columns: repeat(2, 1fr); }
+      .topnav a.optional { display: none; }
+    }
 
-         .toc ul {
-           columns: 1;
-         }
+    @media (max-width: 560px) {
+      .container { padding: 0 16px 60px; }
+      .topbar-inner { padding: 0 16px; }
+      .topnav a { display: none; }
+      .hero { padding: 48px 0 36px; }
+      .hero .tagline { font-size: 16px; }
+      .features { grid-template-columns: 1fr; }
+      h2 { font-size: 22px; }
+      pre[class*="language-"], pre { font-size: 12px; padding: 14px 15px !important; }
+    }
 
-         pre {
-           padding: 45px 15px 15px;
-           font-size: 12px;
-         }
-       }
-     </style>
-
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
+    }
+  </style>
 </head>
 
 <body>
 
-<button class="theme-toggle" id="themeToggle" aria-label="Switch to light theme" title="Toggle theme">◓</button>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">pre<span>train</span></a>
+    <nav class="topnav" aria-label="Main">
+      <a href="#install">Install</a>
+      <a href="#pretrain">Pretrain</a>
+      <a href="#finetune" class="optional">Fine-tune</a>
+      <a href="#image" class="optional">Images</a>
+      <a href="#formats" class="optional">Formats</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" title="Switch to light theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
 
-<main class="container">
+<main class="container" id="top">
 
-     <header class="hero">
-       <img id="logo" src="logo_white.png" alt="pretrain logo" width="200">
-       <p>
-         Build, pretrain and fine-tune AI models, convert weights between formats,
-         and find out what your GPU can train, all from one library.
-       </p>
-     </header>
+  <section class="hero" style="margin-top:0">
+    <img id="logo" src="logo_white.png" alt="pretrain logo" width="220">
+    <p class="tagline">
+      Build, pretrain and fine-tune AI models, convert weights between formats,
+      and find out what your GPU can train, all from one library.
+    </p>
+    <div class="hero-actions">
+      <div class="install-pill">
+        <span class="dollar">$</span><span id="installCmd">pip install pretrain</span>
+        <button type="button" id="installCopy" aria-label="Copy install command">Copy</button>
+      </div>
+      <a class="btn" href="#pretrain">Get started</a>
+    </div>
+    <p class="stack">
+      Built on 🤗 <code>transformers</code> · <code>diffusers</code> · <code>peft</code> ·
+      <code>accelerate</code> · <code>huggingface_hub</code>
+    </p>
+  </section>
 
-      <section class="pr-status" id="pretrainPrStatus" data-state="checking" aria-live="polite">
-        <div class="pr-status-copy">
-          <span class="pr-status-eyebrow">Hugging Face integration</span>
-          <h2 class="pr-status-title">Pretrain library pull request</h2>
-          <p class="pr-status-detail" id="prStatusDetail">Checking the latest review status for pull request #3033…</p>
-          <a class="pr-status-link" href="https://github.com/huggingface/huggingface.js/pull/3033" target="_blank" rel="noopener noreferrer">View pull request #3033 ↗</a>
-        </div>
-        <div class="pr-status-badge" id="prStatusBadge">
-          <span class="pr-status-dot" aria-hidden="true"></span>
-          <span id="prStatusLabel">Checking…</span>
-        </div>
-      </section>
+  <div class="features">
+    <div class="feature">
+      <div class="ico">✦</div>
+      <h3>Text models from scratch</h3>
+      <p>Llama-style transformer with RMSNorm, RoPE, SwiGLU, GQA, Flash/SDPA attention and a KV cache. Presets from 5M to 7B; exports to <code>LlamaForCausalLM</code>.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">◐</div>
+      <h3>Text-to-image</h3>
+      <p>Conditional UNet diffusion in pixel or latent space, with classifier-free guidance and Min-SNR loss weighting.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">⟲</div>
+      <h3>Fine-tuning</h3>
+      <p>Full, LoRA and QLoRA for causal LM and seq2seq models; LoRA or full fine-tuning for Stable Diffusion.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">⇄</div>
+      <h3>Weight formats</h3>
+      <p>Load, save, inspect and convert <code>.pt</code>, <code>.npz</code>, <code>.safetensors</code> and <code>.gguf</code>.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">▤</div>
+      <h3>GPU test</h3>
+      <p>Measures TFLOPS and bandwidth, can run real training steps, and tells you which model sizes your GPU can train.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">⚡</div>
+      <h3>Fast by default</h3>
+      <p>Mixed precision, TF32, fused / 8-bit AdamW, checkpointing, <code>torch.compile</code>, EMA, multi-GPU. A tqdm bar on every run.</p>
+    </div>
+  </div>
 
+  <ul class="toc" aria-label="Contents">
+    <li><a href="#install">Installation</a></li>
+    <li><a href="#gpu">GPU testing</a></li>
+    <li><a href="#pretrain">Pretraining</a></li>
+    <li><a href="#data">Datasets &amp; data check</a></li>
+    <li><a href="#finetune">Fine-tuning</a></li>
+    <li><a href="#image">Text-to-image</a></li>
+    <li><a href="#formats">Weight formats</a></li>
+    <li><a href="#performance">Performance</a></li>
+    <li><a href="#license">License</a></li>
+  </ul>
 
-     <p>
-       <strong>pretrain</strong> is a PyTorch toolkit on top of
-       🤗 <code>transformers</code>, <code>diffusers</code>,
-       <code>peft</code>, <code>accelerate</code> and
-       <code>huggingface_hub</code>.
-     </p>
+  <!-- ===================================================== -->
+  <section id="install">
+    <h2><a class="anchor" href="#install">Installation</a></h2>
 
-     <ul>
-       <li><strong>Text-to-text models from scratch:</strong> A modern Llama-style transformer with RMSNorm, RoPE, SwiGLU, grouped-query attention, Flash/SDPA attention and KV cache. Presets from 5M to 7B parameters. Exports to standard Hugging Face <code>LlamaForCausalLM</code>.</li>
-       <li><strong>Text-to-image models from scratch:</strong> Conditional UNet diffusion in pixel space or latent space, with classifier-free guidance and Min-SNR loss weighting.</li>
-       <li><strong>Fine-tuning:</strong> Full, LoRA and QLoRA for causal LM or seq2seq models, plus LoRA or full fine-tuning for Stable Diffusion-style models.</li>
-       <li><strong>Weight formats:</strong> Load, save, inspect and convert PT/PTH/BIN, NPZ, Safetensors and GGUF formats.</li>
-       <li><strong>GPU test:</strong> Measures TFLOPS and memory bandwidth, optionally runs real training steps, and estimates which model sizes your GPU can train or run.</li>
-       <li><strong>Fast by default:</strong> Mixed precision, TF32, fused AdamW, 8-bit AdamW, Adafactor, gradient accumulation, checkpointing, torch.compile, EMA and multi-GPU support through Accelerate. Every training run displays a tqdm progress bar.</li>
-     </ul>
-
-     <nav class="toc">
-       <strong>Contents</strong>
-       <ul>
-         <li><a href="#install">Installation</a></li>
-         <li><a href="#gpu">GPU testing</a></li>
-         <li><a href="#pretrain">Pretraining text models</a></li>
-         <li><a href="#data">Dataset mixing and checking</a></li>
-         <li><a href="#finetune">Fine-tuning</a></li>
-         <li><a href="#image">Text-to-image</a></li>
-         <li><a href="#formats">Weight formats</a></li>
-         <li><a href="#performance">Performance options</a></li>
-         <li><a href="#license">License</a></li>
-       </ul>
-     </nav>
-
-     <h2 id="install">Installation</h2>
-
-     <pre><code class="language-bash">pip install pretrain                 # core
+    <pre><code class="language-bash">pip install pretrain                 # core
 pip install "pretrain[all]"          # + bitsandbytes (QLoRA / 8-bit Adam)</code></pre>
 
-     <div class="note">
-       Install the PyTorch build that matches your GPU first if you need a specific CUDA or ROCm version. See <a href="https://pytorch.org/">pytorch.org</a>.
-     </div>
+    <div class="note">
+      <p>Install the PyTorch build that matches your GPU first if you need a specific CUDA or ROCm version. See <a href="https://pytorch.org/">pytorch.org</a>.</p>
+    </div>
+  </section>
 
-     <h2 id="gpu">1. Test your GPU</h2>
+  <!-- ===================================================== -->
+  <section id="gpu">
+    <h2><span class="num">01</span><a class="anchor" href="#gpu">Test your GPU</a></h2>
+    <p class="lead">Benchmark your hardware and see which model sizes it can fully train, LoRA, QLoRA, or only run.</p>
 
-     <pre><code class="language-bash">pretrain gpu            # benchmark + "what can I train?" table
+    <pre><code class="language-bash">pretrain gpu            # benchmark + "what can I train?" table
 pretrain gpu --probe    # also run real training steps until memory runs out
 pretrain gpu --json     # machine-readable</code></pre>
 
-     <pre><code class="language-python">import pretrain
+    <pre><code class="language-python">import pretrain
 
 report = pretrain.gpu_report()
 report.can_train("7-8B")     # -> "qlora"
 report.can_train(1.5e9)      # -> "lora" / "full" ...</code></pre>
 
-     <h3>Example output</h3>
+    <h3>Example output</h3>
 
-     <pre><code class="language-none">pretrain GPU test  |  NVIDIA GeForce RTX 4090  [cuda]
+    <pre><code class="language-none">pretrain GPU test  |  NVIDIA GeForce RTX 4090  [cuda]
 memory      : 23.99 GB total, 23.5 GB free
-matmul      : fp32 52.1 TFLOPS
-                 tf32 82.3 TFLOPS
-                 fp16 165.2 TFLOPS
-                 bf16 166.0 TFLOPS
+matmul      : fp32 52.1   tf32 82.3   fp16 165.2   bf16 166.0  TFLOPS
 
 model       best option       full GB  LoRA GB
 text 1B     full train        20.9     4.5
 text 7-8B   QLoRA (4-bit)     130.0    18.9</code></pre>
 
-     <p>These numbers are estimates. The <code>--probe</code> option checks them using real training steps.</p>
+    <p>These numbers are estimates. The <code>--probe</code> option checks them using real training steps.</p>
+  </section>
 
-     <h2 id="pretrain">2. Pretrain a text model from scratch</h2>
+  <!-- ===================================================== -->
+  <section id="pretrain">
+    <h2><span class="num">02</span><a class="anchor" href="#pretrain">Pretrain a text model from scratch</a></h2>
 
-     <pre><code class="language-bash">pretrain train-text --data corpus/ --preset small --tokenizer bpe --seq-len 512 \
-       --steps 5000 --batch-size 32 --precision bf16 --compile --out runs/my-lm
+    <pre><code class="language-bash">pretrain train-text --data corpus/ --preset small --tokenizer bpe --seq-len 512 \
+    --steps 5000 --batch-size 32 --precision bf16 --compile --out runs/my-lm
 
 pretrain generate --model runs/my-lm/final --prompt "Once upon a time"
-
 pretrain export-hf --model runs/my-lm/final --out my-lm-hf</code></pre>
 
-     <h3>Python API</h3>
+    <h3>Python API</h3>
 
-     <pre><code class="language-python">from pretrain import pretrain_text
+    <pre><code class="language-python">from pretrain import pretrain_text
 
 model, tok = pretrain_text(
-       "corpus.txt",
-       preset="small",
-       tokenizer="byte",
-       max_steps=2000,
-       batch_size=32,
-       precision="auto",
-       gradient_checkpointing=True,
-       output_dir="runs/my-lm"
+    "corpus.txt",
+    preset="small",
+    tokenizer="byte",
+    max_steps=2000,
+    batch_size=32,
+    precision="auto",
+    gradient_checkpointing=True,
+    output_dir="runs/my-lm",
 )</code></pre>
 
-     <p>
-       Available presets: <code>tiny</code>, <code>mini</code>,
-       <code>small</code>, <code>base</code>, <code>medium</code>,
-       <code>large</code>, <code>1b</code>, <code>3b</code> and
-       <code>7b</code>.
-     </p>
+    <p>
+      Presets: <code>tiny</code>, <code>mini</code>, <code>small</code>, <code>base</code>,
+      <code>medium</code>, <code>large</code>, <code>1b</code>, <code>3b</code> and <code>7b</code>.
+      List them with <code>pretrain presets</code>.
+    </p>
 
-     <pre><code class="language-bash">pretrain presets</code></pre>
+    <h3>Choose the model size yourself</h3>
 
-     <h3>Choose the model size yourself</h3>
-
-     <pre><code class="language-bash">pretrain train-text --data corpus/ --params 80M --out runs/80m
+    <pre><code class="language-bash">pretrain train-text --data corpus/ --params 80M --out runs/80m
 
 pretrain train-text --data corpus/ --dim 640 --layers 12 \
-       --heads 10 --kv-heads 5 --mlp-dim 1792 --ctx 2048 \
-       --out runs/custom</code></pre>
+    --heads 10 --kv-heads 5 --mlp-dim 1792 --ctx 2048 \
+    --out runs/custom</code></pre>
 
-     <pre><code class="language-python">pretrain_text("corpus/", params="80M", ...)
+    <pre><code class="language-python">pretrain_text("corpus/", params="80M", ...)                        # target parameter count
+pretrain_text("corpus/", dim=640, n_layers=12, n_heads=10, ...)   # explicit shape</code></pre>
 
-pretrain_text(
-       "corpus/",
-       dim=640,
-       n_layers=12,
-       n_heads=10,
-       ...
-)</code></pre>
+    <h3>Export to Hugging Face format</h3>
+    <p>
+      Turn a trained model into a standard Hugging Face Llama folder (<code>model_type: "llama"</code>),
+      so it loads with <code>transformers</code>, other tools, and llama.cpp's
+      <code>convert_hf_to_gguf.py</code>. Replace <code>&lt;your-model&gt;</code> with your run's folder name.
+    </p>
 
-     <h2 id="data">Mix local files with Hugging Face datasets</h2>
+    <pre><code class="language-bash">pretrain export-hf --model runs/&lt;your-model&gt;/final --out runs/&lt;your-model&gt;-hf</code></pre>
 
-     <p>
-       <code>--data</code> accepts files, folders and raw text.
-       Add Hugging Face datasets using <code>--hf</code>.
-       Datasets are streamed, so use <code>--max-tokens</code>
-       to limit large datasets.
-     </p>
+    <pre><code class="language-python">from pretrain import load_model, load_tokenizer
 
-     <pre><code class="language-bash">pretrain train-text --data my_corpus/ \
-       --hf roneneldan/TinyStories \
-       --hf "Salesforce/wikitext:wikitext-103-raw-v1" \
-       --hf "wikimedia/wikipedia:20231101.ro#text" \
-       --max-tokens 2B --params 100M --tokenizer bpe \
-       --steps 20000 --out runs/mix</code></pre>
+model = load_model("runs/&lt;your-model&gt;/final")
+model.save_hf("runs/&lt;your-model&gt;-hf", tokenizer=load_tokenizer("runs/&lt;your-model&gt;/final"))
 
-     <pre><code class="language-python">pretrain_text(
-       [
-           "my_corpus/",
-           "hf:roneneldan/TinyStories",
-           "hf:Salesforce/wikitext:wikitext-103-raw-v1"
-       ],
-       params="100M",
-       max_tokens=2_000_000_000
-)</code></pre>
+# or straight after training:
+# model, tok = pretrain_text(...)
+# model.save_hf("runs/&lt;your-model&gt;-hf", tokenizer=tok)</code></pre>
 
-     <h3>Is my data enough for this model?</h3>
+    <pre><code class="language-python">from transformers import AutoModelForCausalLM
 
-     <p>
-       Before training, <code>pretrain</code> counts tokens and compares them with the model size. The rule of thumb is approximately 20 tokens per parameter (Chinchilla).
-     </p>
+hf_model = AutoModelForCausalLM.from_pretrained("runs/&lt;your-model&gt;-hf")</code></pre>
 
-     <pre><code class="language-bash">pretrain check-data --data corpus/ \
-       --hf roneneldan/TinyStories \
-       --params 50M --steps 10000 -b 32 --seq-len 512</code></pre>
+    <h3>Lower-level API</h3>
 
-     <pre><code class="language-none">✗ data check: 120.00M tokens for a 50.00M-param model
-     = 2.4 tokens/param (too little; ~20 is compute-optimal)
-
-     for this model size you want ~1.00B tokens
-     this data suits ~6.00M params (preset 'tiny')
-
-     planned training: 163.84M tokens = 1.37 epochs
-
-     \- the model will mostly memorize; get ~880.00M more tokens
-       or use a smaller model (try --params 6.00M)</code></pre>
-
-     <p>
-       Training warns by default. Use <code>--data-check error</code>
-       to refuse insufficient data, or <code>--data-check off</code>
-       to skip the check.
-     </p>
-
-     <p>
-       <code>check-data</code> exits with code 2 when the dataset is insufficient.
-       In Python, use <code>pretrain.check_corpus(...)</code> or
-       <code>pretrain.check_data(n_tokens, "50M")</code>.
-     </p>
-
-     <h3>Lower-level API</h3>
-
-     <pre><code class="language-python">from pretrain.models import PretrainLM, text_config
+    <pre><code class="language-python">from pretrain.models import PretrainLM, text_config
 from pretrain.training import Trainer, TrainConfig
 from pretrain.data import TokenDataset, tokenize_corpus
 from pretrain.tokenizers import ByteTokenizer
 
 tok = ByteTokenizer()
 ds = TokenDataset(tokenize_corpus("corpus.txt", tok), seq_len=256)
+model = PretrainLM(text_config("mini", vocab_size=tok.vocab_size))
 
-model = PretrainLM(
-       text_config("mini", vocab_size=tok.vocab_size)
-)
+Trainer(model, ds, TrainConfig(max_steps=1000, batch_size=32, output_dir="runs/x")).train()</code></pre>
+  </section>
 
-Trainer(
-       model,
-       ds,
-       TrainConfig(
-           max_steps=1000,
-           batch_size=32,
-           output_dir="runs/x"
-       )
-).train()</code></pre>
+  <!-- ===================================================== -->
+  <section id="data">
+    <h2><span class="num">03</span><a class="anchor" href="#data">Mix local files with Hugging Face datasets</a></h2>
+    <p class="lead">
+      <code>--data</code> accepts files, folders and raw text. Add Hub datasets with <code>--hf</code>
+      as <code>repo[:config][@split][#text_field]</code>. Datasets are streamed, so use
+      <code>--max-tokens</code> to cap large ones.
+    </p>
 
-     <h2 id="finetune">3. Fine-tune a text model (LoRA / QLoRA / full)</h2>
+    <pre><code class="language-bash">pretrain train-text --data my_corpus/ \
+    --hf roneneldan/TinyStories \
+    --hf "Salesforce/wikitext:wikitext-103-raw-v1" \
+    --hf "wikimedia/wikipedia:20231101.ro#text" \
+    --max-tokens 2B --params 100M --tokenizer bpe \
+    --steps 20000 --out runs/mix</code></pre>
 
-     <pre><code class="language-bash">pretrain finetune --model Qwen/Qwen2.5-0.5B \
-       --data chat.jsonl --method lora --steps 500 --out runs/qwen-lora
+    <pre><code class="language-python">pretrain_text(
+    ["my_corpus/", "hf:roneneldan/TinyStories", "hf:Salesforce/wikitext:wikitext-103-raw-v1"],
+    params="100M",
+    max_tokens=2_000_000_000,
+)</code></pre>
+
+    <h3>Is my data enough for this model?</h3>
+    <p>
+      Before training, <code>pretrain</code> counts tokens and compares them with the model size.
+      The rule of thumb is about 20 tokens per parameter (Chinchilla).
+    </p>
+
+    <pre><code class="language-bash">pretrain check-data --data corpus/ --hf roneneldan/TinyStories \
+    --params 50M --steps 10000 -b 32 --seq-len 512</code></pre>
+
+    <pre><code class="language-none">✗ data check: 120.00M tokens for a 50.00M-param model
+  = 2.4 tokens/param (too little; ~20 is compute-optimal)
+  for this model size you want ~1.00B tokens
+  this data suits ~6.00M params (preset 'tiny')
+  planned training: 163.84M tokens = 1.37 epochs
+  - the model will mostly memorize; get ~880.00M more tokens
+    or use a smaller model (try --params 6.00M)</code></pre>
+
+    <p>
+      Training only warns by default. Use <code>--data-check error</code> to refuse too little data,
+      or <code>--data-check off</code> to skip the check. <code>check-data</code> exits with code 2
+      when the data is not enough. In Python: <code>pretrain.check_corpus(...)</code> or
+      <code>pretrain.check_data(n_tokens, "50M")</code>.
+    </p>
+  </section>
+
+  <!-- ===================================================== -->
+  <section id="finetune">
+    <h2><span class="num">04</span><a class="anchor" href="#finetune">Fine-tune a text model</a></h2>
+    <p class="lead">LoRA, QLoRA or full fine-tuning of any causal LM or seq2seq model on the Hub.</p>
+
+    <pre><code class="language-bash">pretrain finetune --model Qwen/Qwen2.5-0.5B \
+    --data chat.jsonl --method lora --steps 500 --out runs/qwen-lora
 
 pretrain finetune --model meta-llama/Llama-3.1-8B \
-       --data data.jsonl --method qlora --grad-ckpt --out runs/llama-qlora
+    --data data.jsonl --method qlora --grad-ckpt --out runs/llama-qlora
 
 pretrain merge-lora --base Qwen/Qwen2.5-0.5B \
-       --adapter runs/qwen-lora/final --out qwen-merged</code></pre>
+    --adapter runs/qwen-lora/final --out qwen-merged</code></pre>
 
-     <p>Accepted record formats:</p>
+    <p>Accepted record formats:</p>
+    <ul>
+      <li><code>{"prompt", "response"}</code></li>
+      <li><code>{"instruction", "input", "output"}</code></li>
+      <li><code>{"messages": [{"role", "content"}, ...]}</code>, using the model's chat template</li>
+      <li><code>{"text"}</code></li>
+    </ul>
+    <p>
+      Prompt tokens are masked from the loss. Encoder-decoder models such as T5 and BART are
+      detected automatically and trained as text-to-text models.
+    </p>
+  </section>
 
-     <ul>
-       <li><code>{"prompt","response"}</code></li>
-       <li><code>{"instruction","input","output"}</code></li>
-       <li><code>{"messages":[{"role","content"}...]}</code></li>
-       <li><code>{"text"}</code></li>
-     </ul>
+  <!-- ===================================================== -->
+  <section id="image">
+    <h2><span class="num">05</span><a class="anchor" href="#image">Text-to-image</a></h2>
+    <p class="lead">
+      Train a diffusion model from scratch on a folder of images. Captions come from
+      <code>metadata.jsonl</code> (<code>file_name</code>, <code>text</code>), <code>captions.json</code>,
+      <code>&lt;image&gt;.txt</code>, or the file name.
+    </p>
 
-     <p>
-       Prompt tokens are masked from the loss. Encoder-decoder models such as T5 and BART are detected automatically and trained as text-to-text models.
-     </p>
-
-     <h2 id="image">4. Text-to-image</h2>
-
-     <p>
-       Train a diffusion model from scratch using a folder of images.
-       Captions can come from <code>metadata.jsonl</code>
-       (<code>file_name</code>, <code>text</code>),
-       <code>captions.json</code>, <code>&lt;image&gt;.txt</code>
-       or the image filename.
-     </p>
-
-     <pre><code class="language-bash">pretrain train-image --data images/ --preset small \
-       --steps 20000 --batch-size 64 --out runs/t2i
+    <pre><code class="language-bash">pretrain train-image --data images/ --preset small \
+    --steps 20000 --batch-size 64 --out runs/t2i
 
 pretrain generate --model runs/t2i/final \
-       --prompt "a red cube on a table" --n 4</code></pre>
+    --prompt "a red cube on a table" --n 4</code></pre>
 
-     <h3>Fine-tune Stable Diffusion with LoRA</h3>
+    <h3>Fine-tune Stable Diffusion with LoRA</h3>
 
-     <pre><code class="language-bash">pretrain finetune-image \
-       --model stable-diffusion-v1-5/stable-diffusion-v1-5 \
-       --data my_style/ \
-       --method lora --steps 1500 --batch-size 4 \
-       --grad-ckpt --out runs/sd-lora</code></pre>
+    <pre><code class="language-bash">pretrain finetune-image \
+    --model stable-diffusion-v1-5/stable-diffusion-v1-5 \
+    --data my_style/ \
+    --method lora --steps 1500 --batch-size 4 \
+    --grad-ckpt --out runs/sd-lora</code></pre>
 
-     <p>
-       Saves <code>pytorch_lora_weights.safetensors</code>,
-       compatible with <code>pipe.load_lora_weights</code>.
-     </p>
+    <p>
+      Saves <code>pytorch_lora_weights.safetensors</code>, which loads with
+      <code>pipe.load_lora_weights(...)</code>. Image presets: <code>tiny</code>, <code>small</code>,
+      <code>base</code>, <code>latent-small</code> and <code>sd-like</code>.
+    </p>
+  </section>
 
-     <p>
-       Image presets: <code>tiny</code>, <code>small</code>,
-       <code>base</code>, <code>latent-small</code> and <code>sd-like</code>.
-     </p>
+  <!-- ===================================================== -->
+  <section id="formats">
+    <h2><span class="num">06</span><a class="anchor" href="#formats">Weight formats</a></h2>
+    <p class="lead">Load, save, inspect and convert model weights between formats.</p>
 
-     <h2 id="formats">5. Weight formats</h2>
+    <div class="formats">
+      <span>.pt</span><span>.pth</span><span>.bin</span><span>.npz</span>
+      <span>.safetensors</span><span>sharded HF folders</span><span>.gguf F32 / F16 / BF16</span><span>Q8_0 / Q4_0 / Q5_x</span>
+    </div>
 
-     <p>Load, save, inspect and convert model weights between supported formats.</p>
-
-     <pre><code class="language-bash">pretrain inspect model.safetensors
-
+    <pre><code class="language-bash">pretrain inspect model.safetensors
 pretrain convert model.safetensors model.gguf --quant q8_0
-
 pretrain convert model.gguf model.npz
-
 pretrain convert pytorch_model.bin model.safetensors --dtype bf16
-
 pretrain convert some-hf-model-folder/ model.pt</code></pre>
 
-     <h3>Python API</h3>
+    <h3>Python API</h3>
 
-     <pre><code class="language-python">from pretrain.formats import (
-       load_state_dict,
-       save_state_dict,
-       convert,
-       inspect
-)
+    <pre><code class="language-python">from pretrain.formats import load_state_dict, save_state_dict, convert, inspect
 
-sd = load_state_dict("model.gguf")
-save_state_dict(sd, "model.npz")
-
+sd = load_state_dict("model.gguf")          # dict[str, torch.Tensor], dequantized
+save_state_dict(sd, "model.npz")            # bf16 survives the trip
 convert("model.pt", "model.gguf", quant="q4_0")</code></pre>
 
-     <div class="note">
-       <strong>GGUF note:</strong> GGUF quantization keeps 1-D tensors (norms and biases) in F32. GGUF files written here contain tensors and metadata. To create a GGUF that llama.cpp can run, first export using <code>pretrain export-hf</code> and then use llama.cpp's <code>convert_hf_to_gguf.py</code>, which also embeds the tokenizer.
-     </div>
+    <div class="note">
+      <p>
+        <strong>GGUF:</strong> quantization keeps 1-D tensors (norms, biases) in F32. GGUF files written
+        here hold tensors and metadata. For a GGUF that llama.cpp can run, export with
+        <code>pretrain export-hf</code> and then use llama.cpp's <code>convert_hf_to_gguf.py</code>,
+        which also embeds the tokenizer.
+      </p>
+    </div>
+  </section>
 
-     <p>
-       Supported formats include PT, PTH, BIN, NPZ, Safetensors (including sharded Hugging Face folders) and GGUF (F32, F16, BF16, Q8_0, Q4_0, Q5_x and more).
-     </p>
+  <!-- ===================================================== -->
+  <section id="performance">
+    <h2><span class="num">07</span><a class="anchor" href="#performance">Performance options</a></h2>
 
-     <h2 id="performance">Performance options</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Option</th><th>CLI</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>precision="auto"/"bf16"/"fp16"</code></td><td><code>--precision</code></td><td>Mixed precision (+ loss scaling for fp16)</td></tr>
+          <tr><td><code>model_dtype="bf16"</code></td><td><code>--model-dtype</code></td><td>Keep weights in bf16 (half the memory)</td></tr>
+          <tr><td><code>gradient_checkpointing=True</code></td><td><code>--grad-ckpt</code></td><td>Much less activation memory, ~30% slower</td></tr>
+          <tr><td><code>compile=True</code></td><td><code>--compile</code></td><td><code>torch.compile</code> the model</td></tr>
+          <tr><td><code>optimizer="adamw8bit"</code></td><td><code>--optimizer</code></td><td>Smaller optimizer state</td></tr>
+          <tr><td><code>grad_accum=8</code></td><td><code>--grad-accum</code></td><td>Larger effective batch</td></tr>
+          <tr><td><code>ema_decay=0.999</code></td><td><code>--ema</code></td><td>EMA weights (diffusion)</td></tr>
+          <tr><td><code>distributed=True</code></td><td><code>--distributed</code></td><td>Multi-GPU via <code>accelerate launch</code></td></tr>
+        </tbody>
+      </table>
+    </div>
 
-     <table>
-       <thead>
-         <tr>
-           <th>Option</th>
-           <th>CLI</th>
-           <th>Description</th>
-         </tr>
-       </thead>
-       <tbody>
-         <tr><td><code>precision="auto"/"bf16"/"fp16"</code></td><td><code>--precision</code></td><td>Mixed precision and loss scaling</td></tr>
-         <tr><td><code>model_dtype="bf16"</code></td><td><code>--model-dtype</code></td><td>Half-memory model weights</td></tr>
-         <tr><td><code>gradient_checkpointing=True</code></td><td><code>--grad-ckpt</code></td><td>Reduce activation memory</td></tr>
-         <tr><td><code>compile=True</code></td><td><code>--compile</code></td><td>Compile the model</td></tr>
-         <tr><td><code>optimizer="adamw8bit"</code></td><td><code>--optimizer</code></td><td>Smaller optimizer state</td></tr>
-         <tr><td><code>grad_accum=8</code></td><td><code>--grad-accum</code></td><td>Larger effective batch</td></tr>
-         <tr><td><code>ema_decay=0.999</code></td><td><code>--ema</code></td><td>EMA weights for diffusion</td></tr>
-         <tr><td><code>distributed=True</code></td><td><code>accelerate launch</code></td><td>Multi-GPU training</td></tr>
-       </tbody>
-     </table>
+    <p>TF32 matmuls and cuDNN autotuning are on automatically, and AdamW uses the fused CUDA kernel when it can.</p>
+  </section>
 
-     <p>
-       TF32 matmuls and cuDNN autotuning are enabled automatically.
-       AdamW uses the fused CUDA kernel when available.
-     </p>
+  <!-- ===================================================== -->
+  <section id="license">
+    <h2><a class="anchor" href="#license">License</a></h2>
+    <p><strong>CC0 1.0 Universal</strong>. This project is dedicated to the public domain.</p>
+  </section>
 
-     <h2 id="license">License</h2>
-
-     <p><strong>CC0 1.0 Universal</strong></p>   <p>This project is dedicated to the public domain.</p>
-
-     <footer>     <strong>pretrain</strong><br>     Build. Pretrain. Fine-tune.<br>     Released under CC0 1.0.   </footer>
+  <footer>
+    <span><strong>pretrain</strong> · Build. Pretrain. Fine-tune.</span>
+    <span>Released under CC0 1.0</span>
+  </footer>
 
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
 
 <script>
-  // Dark mode is the default; remember the user's choice when storage is available.
+  // ----- theme (dark by default, remembered when storage is available) -----
   const themeToggle = document.getElementById("themeToggle");
 
   function setTheme(theme) {
     document.documentElement.dataset.theme = theme;
-    themeToggle.setAttribute(
-      "aria-label",
-      theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
-    );
-    themeToggle.setAttribute("title", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
-    try {
-      localStorage.setItem("pretrain-theme", theme);
-    } catch (_) {
-      // Storage may be unavailable; the page still works without it.
-    }
+    const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+    themeToggle.setAttribute("aria-label", label);
+    themeToggle.setAttribute("title", label);
+    try { localStorage.setItem("pretrain-theme", theme); } catch (_) {}
   }
 
-  let initialTheme = "dark";
-  try {
-    const savedTheme = localStorage.getItem("pretrain-theme");
-    if (savedTheme === "light" || savedTheme === "dark") initialTheme = savedTheme;
-  } catch (_) {}
-  setTheme(initialTheme);
+  setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
 
   themeToggle.addEventListener("click", () => {
-    const current = document.documentElement.dataset.theme || "dark";
-    setTheme(current === "dark" ? "light" : "dark");
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
 
-  // Add a copy button to each code block.
+  // ----- clipboard helper -----
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const t = document.createElement("textarea");
+    t.value = text;
+    t.setAttribute("readonly", "");
+    t.style.position = "fixed";
+    t.style.opacity = "0";
+    document.body.appendChild(t);
+    t.select();
+    const ok = document.execCommand("copy");
+    t.remove();
+    if (!ok) throw new Error("Copy command failed");
+  }
+
+  function flash(button, ok) {
+    button.textContent = ok ? "Copied!" : "Copy failed";
+    button.classList.toggle("copied", ok);
+    setTimeout(() => { button.textContent = "Copy"; button.classList.remove("copied"); }, 1600);
+  }
+
+  // ----- install pill -----
+  const installCopy = document.getElementById("installCopy");
+  installCopy.addEventListener("click", async () => {
+    try { await copyText(document.getElementById("installCmd").textContent); flash(installCopy, true); }
+    catch (_) { flash(installCopy, false); }
+  });
+
+  // ----- code blocks: header with language label + copy button -----
+  const LANG_NAMES = { bash: "terminal", python: "python", json: "json", none: "output" };
+
   document.querySelectorAll("pre").forEach((pre) => {
+    const code = pre.querySelector("code");
+    const match = code && code.className.match(/language-(\w+)/);
+    const lang = match ? match[1] : "none";
+
     const wrapper = document.createElement("div");
     wrapper.className = "code-wrapper";
     pre.parentNode.insertBefore(wrapper, pre);
-    wrapper.appendChild(pre);
+
+    const head = document.createElement("div");
+    head.className = "code-head";
+
+    const label = document.createElement("span");
+    label.className = "code-lang";
+    label.textContent = LANG_NAMES[lang] || lang;
 
     const button = document.createElement("button");
     button.className = "copy-button";
@@ -741,97 +906,16 @@ convert("model.pt", "model.gguf", quant="q4_0")</code></pre>
     button.textContent = "Copy";
     button.setAttribute("aria-label", "Copy code");
     button.addEventListener("click", async () => {
-      const code = pre.querySelector("code");
-      const codeText = code ? code.textContent : pre.textContent;
-
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(codeText);
-        } else {
-          const temporary = document.createElement("textarea");
-          temporary.value = codeText;
-          temporary.setAttribute("readonly", "");
-          temporary.style.position = "fixed";
-          temporary.style.opacity = "0";
-          document.body.appendChild(temporary);
-          temporary.select();
-          const copied = document.execCommand("copy");
-          temporary.remove();
-          if (!copied) throw new Error("Copy command failed");
-        }
-
-        button.textContent = "Copied!";
-        button.classList.add("copied");
-      } catch (error) {
-        button.textContent = "Copy failed";
-      }
-
-      window.setTimeout(() => {
-        button.textContent = "Copy";
-        button.classList.remove("copied");
-      }, 1800);
+      try { await copyText(code ? code.textContent : pre.textContent); flash(button, true); }
+      catch (_) { flash(button, false); }
     });
 
-    wrapper.appendChild(button);
+    head.append(label, button);
+    wrapper.append(head, pre);
   });
 
-  
-   // Live status for the Pretrain integration pull request.
-   async function updatePretrainPRStatus() {
-     const api = "https://api.github.com/repos/huggingface/huggingface.js";
-     const card = document.getElementById("pretrainPrStatus");
-     const label = document.getElementById("prStatusLabel");
-     const detail = document.getElementById("prStatusDetail");
-
-     try {
-       const headers = { "Accept": "application/vnd.github+json" };
-       const [prResponse, reviewsResponse] = await Promise.all([
-         fetch(`${api}/pulls/3033`, { headers }),
-         fetch(`${api}/pulls/3033/reviews?per_page=100`, { headers })
-       ]);
-       if (!prResponse.ok || !reviewsResponse.ok) throw new Error("GitHub API request failed");
-
-       const [pr, reviews] = await Promise.all([prResponse.json(), reviewsResponse.json()]);
-       const latestByReviewer = new Map();
-
-       for (const review of reviews) {
-         if (!review.user || review.state === "PENDING" || !review.submitted_at) continue;
-         const previous = latestByReviewer.get(review.user.login);
-         if (!previous || new Date(review.submitted_at) > new Date(previous.submitted_at)) {
-           latestByReviewer.set(review.user.login, review);
-         }
-       }
-
-       const latestReviews = [...latestByReviewer.values()];
-       const approvals = latestReviews.filter(r => r.state === "APPROVED").length;
-       const changesRequested = latestReviews.filter(r => r.state === "CHANGES_REQUESTED").length;
-
-       if (pr.merged) {
-         card.dataset.state = "merged"; label.textContent = "Merged";
-         detail.textContent = "Pretrain has been merged into the Hugging Face JS library registry.";
-       } else if (pr.state === "closed") {
-         card.dataset.state = "closed"; label.textContent = "Closed";
-         detail.textContent = "This pull request is closed and was not merged.";
-       } else if (changesRequested > 0) {
-         card.dataset.state = "changes"; label.textContent = "Changes requested";
-         detail.textContent = `${changesRequested} reviewer(s) requested changes. Open the PR to see their feedback.`;
-       } else if (approvals > 0) {
-         card.dataset.state = "approved"; label.textContent = "Approved";
-         detail.textContent = `${approvals} approval(s) recorded. The pull request has not necessarily been merged yet.`;
-       } else {
-         card.dataset.state = "pending"; label.textContent = "Awaiting review";
-         detail.textContent = "The pull request is open and waiting for an approval.";
-       }
-     } catch (error) {
-       card.dataset.state = "checking"; label.textContent = "Status unavailable";
-       detail.textContent = "Could not retrieve the live status. Check the pull request directly on GitHub.";
-     }
-   }
-
-   updatePretrainPRStatus();
-   window.setInterval(updatePretrainPRStatus, 60000);
-
-   if (window.Prism) Prism.highlightAll();
+  if (window.Prism) Prism.highlightAll();
 </script>
 
-</body> </html>
+</body>
+</html>
