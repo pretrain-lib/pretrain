@@ -148,4 +148,4 @@ TF32 matmuls and cuDNN autotuning are switched on automatically, and AdamW uses 
 
 ## License
 
-APACHE 2.0
+CC0 1.0
