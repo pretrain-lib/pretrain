@@ -178,6 +178,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--model", "-m", required=True)
     s.add_argument("--out", "-o", required=True)
 
+    s = sub.add_parser("push", help="upload a trained model folder to the Hugging Face Hub")
+    s.add_argument("--model", "-m", required=True, help="e.g. runs/my-lm/final")
+    s.add_argument("--repo", required=True, help="your-name/model-name")
+    s.add_argument("--public", action="store_true", help="make the repo public (default: private)")
+    s.add_argument("--hf-format", action="store_true",
+                   help="upload the standard Llama export so transformers and other tools can open it too")
+
     s = sub.add_parser("merge-lora", help="merge a LoRA adapter into its base model")
     s.add_argument("--base", required=True)
     s.add_argument("--adapter", required=True)
@@ -208,12 +215,23 @@ def _cmd_generate(a):
 
     from .utils import get_device
 
+    from .hub import resolve_model_path
+
     dev = get_device(a.device)
-    p = Path(a.model)
-    if (p / "pretrain_config.json").exists() or (p / "model_index.json").exists() or (p / "unet").exists():
+    p = resolve_model_path(a.model) or Path(a.model)
+    is_image = (p / "pretrain_config.json").exists() or (p / "model_index.json").exists() or (p / "unet").exists()
+    if not is_image and not p.exists():
+        try:  # a diffusers model on the Hub?
+            from huggingface_hub import hf_hub_download
+
+            hf_hub_download(a.model, "model_index.json")
+            is_image = True
+        except Exception:
+            pass
+    if is_image:
         from .models import TextToImageModel
 
-        m = TextToImageModel.from_pretrained(a.model, device=dev)
+        m = TextToImageModel.from_pretrained(str(p) if p.exists() else a.model, device=dev)
         if dev.type == "cuda":
             m = m.half()
         imgs = m.generate([a.prompt] * a.n, num_inference_steps=a.steps, guidance_scale=a.guidance, seed=a.seed)
@@ -328,6 +346,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         tok = load_tokenizer(a.model)
         m.save_hf(a.out, tokenizer=tok)
         print(f"wrote {a.out}")
+    elif a.cmd == "push":
+        from .hub import push_to_hub
+
+        print(push_to_hub(a.model, a.repo, private=not a.public, hf_format=a.hf_format))
     elif a.cmd == "merge-lora":
         from .training import merge_lora
 

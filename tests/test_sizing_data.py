@@ -79,3 +79,41 @@ def test_train_text_custom_shape_cli(tmp_path):
 def test_logo():
     assert LOGO.count("\n") == 2
     assert "v" in banner(color=False)
+
+
+def test_open_pretrain_model_from_hub(tmp_path, monkeypatch):
+    """A Hub repo saved in pretrain format is downloaded and opened (Hub calls mocked)."""
+    import shutil
+
+    import huggingface_hub
+
+    from pretrain.hub import is_pretrain_repo, resolve_model_path
+    from pretrain.models import PretrainLM, build_text_model, load_model
+    from pretrain.tokenizers import ByteTokenizer, load_tokenizer
+
+    repo = tmp_path / "hub" / "someone" / "tiny"
+    build_text_model("tiny", vocab_size=259).save_pretrained(repo, tokenizer=ByteTokenizer())
+
+    def fake_download(repo_id, filename, **kw):
+        f = tmp_path / "hub" / repo_id / filename
+        if not f.exists():
+            raise FileNotFoundError(filename)
+        return str(f)
+
+    def fake_snapshot(repo_id, **kw):
+        dst = tmp_path / "cache" / repo_id
+        shutil.copytree(tmp_path / "hub" / repo_id, dst, dirs_exist_ok=True)
+        return str(dst)
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", fake_download)
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", fake_snapshot)
+
+    assert is_pretrain_repo("someone/tiny")
+    assert not is_pretrain_repo("someone/missing")
+    assert resolve_model_path("someone/missing") is None
+    m = load_model("someone/tiny")
+    assert isinstance(m, PretrainLM)
+    assert isinstance(PretrainLM.from_pretrained("someone/tiny"), PretrainLM)
+    assert isinstance(load_tokenizer("someone/tiny"), ByteTokenizer)
+    assert main(["generate", "--model", "someone/tiny", "--prompt", "hi", "--max-new-tokens", "3",
+                 "--device", "cpu"]) == 0

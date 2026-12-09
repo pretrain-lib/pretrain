@@ -326,7 +326,9 @@ class TextToImageModel(nn.Module):
         """Load a folder written by :meth:`save_pretrained` or any diffusers SD-style repo/folder."""
         from diffusers import AutoencoderKL, DDPMScheduler, UNet2DConditionModel
 
-        p = Path(str(path))
+        from ..hub import resolve_model_path
+
+        p = resolve_model_path(path) or Path(str(path))
         if not (p / "pretrain_config.json").exists():
             return cls.from_diffusers(str(path), device=device, dtype=dtype)
         cfg = DiffusionConfig.from_dict(json.loads((p / "pretrain_config.json").read_text()))

@@ -369,8 +369,9 @@ class PretrainLM(nn.Module):
     @classmethod
     def from_pretrained(cls, path: Union[str, os.PathLike], device="cpu", dtype=None) -> "PretrainLM":
         from ..formats import load_state_dict
+        from ..hub import resolve_model_path
 
-        path = Path(path)
+        path = resolve_model_path(path) or Path(path)
         cfg = TransformerConfig.from_dict(json.loads((path / "config.json").read_text()))
         model = cls(cfg)
         sd = load_state_dict(path / "model.safetensors")

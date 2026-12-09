@@ -16,11 +16,15 @@ from .diffusion import (
 
 
 def load_model(path, device="cpu", dtype=None):
-    """Load any model folder saved by this library (text or image)."""
+    """Load a model saved by this library (text or image): a local folder or a Hub repo id."""
     import json
-    from pathlib import Path
 
-    p = Path(path)
+    from ..hub import resolve_model_path
+
+    p = resolve_model_path(path)
+    if p is None:
+        raise ValueError(f"{path} is not a pretrain model folder or a Hub repo in pretrain format. "
+                         "For regular transformers models use AutoModelForCausalLM.from_pretrained.")
     if (p / "pretrain_config.json").exists():
         return TextToImageModel.from_pretrained(p, device=device, dtype=dtype)
     if (p / "config.json").exists():

@@ -54,6 +54,7 @@ _LAZY = {
     "text_model_config": "pretrain.training",
     "check_data": "pretrain.datacheck",
     "LOGO": "pretrain.logo",
+    "push_to_hub": "pretrain.hub",
     # data / tokenizers
     "TokenDataset": "pretrain.data",
     "SFTDataset": "pretrain.data",

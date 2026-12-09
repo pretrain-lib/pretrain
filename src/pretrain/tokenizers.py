@@ -91,6 +91,12 @@ def load_tokenizer(name_or_path: Union[str, os.PathLike, None] = "byte", **kwarg
     if name_or_path is None or str(name_or_path) == "byte":
         return ByteTokenizer()
     p = Path(str(name_or_path))
+    if not p.exists():
+        from .hub import resolve_model_path
+
+        p = resolve_model_path(name_or_path) or p
+        if p.exists():
+            name_or_path = p
     if p.is_dir() and (p / "pretrain_tokenizer.json").exists():
         cfg = json.loads((p / "pretrain_tokenizer.json").read_text())
         if cfg.get("type") == "byte":
