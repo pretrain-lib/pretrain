@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pretrain"
+dynamic = ["version"]
+description = "Build, pretrain and fine-tune text-to-text and text-to-image models, convert weights between .pt/.npz/.safetensors/.gguf, and test what your GPU can train."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "pretrain contributors" }]
+keywords = [
+  "pytorch", "transformers", "diffusers", "llm", "diffusion", "pretraining",
+  "fine-tuning", "lora", "qlora", "gguf", "safetensors", "gpu", "benchmark",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "torch>=2.1",
+  "numpy>=1.23",
+  "tqdm>=4.64",
+  "safetensors>=0.4",
+  "huggingface_hub>=0.20",
+  "transformers>=4.40",
+  "tokenizers>=0.15",
+  "diffusers>=0.27",
+  "peft>=0.10",
+  "accelerate>=0.27",
+  "gguf>=0.10",
+  "Pillow>=9.0",
+  "datasets>=2.16",
+]
+
+[project.optional-dependencies]
+quant = ["bitsandbytes>=0.43; platform_system != 'Darwin'"]
+all = ["bitsandbytes>=0.43; platform_system != 'Darwin'"]
+dev = ["pytest>=7", "build", "twine"]
+
+[project.scripts]
+pretrain = "pretrain.cli:main"
+
+[project.urls]
+Homepage = "https://pypi.org/project/pretrain/"
+
+[tool.hatch.version]
+path = "src/pretrain/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pretrain"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/pretrain", "tests", "examples", "README.md", "LICENSE", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
