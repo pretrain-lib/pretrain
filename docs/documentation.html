@@ -268,6 +268,44 @@
          font-size: 13px;
        }
 
+
+       .pr-status {
+         display:flex; align-items:center; justify-content:space-between;
+         gap:18px; max-width:680px; margin:28px auto 34px; padding:20px 24px;
+         border:1px solid var(--border); border-radius:16px;
+         background:var(--surface); text-align:left;
+       }
+       .pr-status-copy { min-width:0; }
+       .pr-status-eyebrow {
+         display:block; margin-bottom:5px; color:var(--muted);
+         font-size:11px; font-weight:750; letter-spacing:.12em; text-transform:uppercase;
+       }
+       .pr-status-title { margin:0; font-size:19px; font-weight:750; letter-spacing:-.025em; line-height:1.3; }
+       .pr-status-detail { margin:6px 0 0; color:var(--muted); font-size:13px; line-height:1.45; }
+       .pr-status-badge {
+         display:inline-flex; flex:0 0 auto; align-items:center; gap:10px;
+         min-height:48px; padding:10px 17px; border:1px solid var(--border);
+         border-radius:999px; background:var(--button); color:var(--text);
+         font-size:14px; font-weight:800; white-space:nowrap;
+       }
+       .pr-status-dot { width:11px; height:11px; border-radius:50%; background:#a3a3a3; }
+       .pr-status[data-state="approved"] .pr-status-badge,
+       .pr-status[data-state="merged"] .pr-status-badge {
+         border-color:#238636; background:color-mix(in srgb,#238636 13%,var(--surface)); color:#3fb950;
+       }
+       .pr-status[data-state="approved"] .pr-status-dot,
+       .pr-status[data-state="merged"] .pr-status-dot { background:#3fb950; box-shadow:0 0 0 4px rgb(63 185 80 / 16%); }
+       .pr-status[data-state="changes"] .pr-status-badge {
+         border-color:#da3633; background:color-mix(in srgb,#da3633 12%,var(--surface)); color:#ff7b72;
+       }
+       .pr-status[data-state="changes"] .pr-status-dot { background:#ff7b72; box-shadow:0 0 0 4px rgb(255 123 114 / 16%); }
+       .pr-status[data-state="pending"] .pr-status-dot,
+       .pr-status[data-state="checking"] .pr-status-dot { background:#d29922; box-shadow:0 0 0 4px rgb(210 153 34 / 16%); }
+       .pr-status-link { display:inline-block; margin-top:8px; font-size:12px; font-weight:650; }
+       @media (max-width:600px) {
+         .pr-status { align-items:flex-start; flex-direction:column; padding:18px; }
+       }
+
        @media (max-width: 600px) {
          .container {
            padding: 25px 17px 50px;
@@ -307,6 +345,20 @@
          and find out what your GPU can train, all from one library.
        </p>
      </header>
+
+      <section class="pr-status" id="pretrainPrStatus" data-state="checking" aria-live="polite">
+        <div class="pr-status-copy">
+          <span class="pr-status-eyebrow">Hugging Face integration</span>
+          <h2 class="pr-status-title">Pretrain library pull request</h2>
+          <p class="pr-status-detail" id="prStatusDetail">Checking the latest review status for pull request #3033…</p>
+          <a class="pr-status-link" href="https://github.com/huggingface/huggingface.js/pull/3033" target="_blank" rel="noopener noreferrer">View pull request #3033 ↗</a>
+        </div>
+        <div class="pr-status-badge" id="prStatusBadge">
+          <span class="pr-status-dot" aria-hidden="true"></span>
+          <span id="prStatusLabel">Checking…</span>
+        </div>
+      </section>
+
 
      <p>
        <strong>pretrain</strong> is a PyTorch toolkit on top of
@@ -723,7 +775,63 @@ convert("model.pt", "model.gguf", quant="q4_0")</code></pre>
     wrapper.appendChild(button);
   });
 
-  if (window.Prism) Prism.highlightAll();
+  
+   // Live status for the Pretrain integration pull request.
+   async function updatePretrainPRStatus() {
+     const api = "https://api.github.com/repos/huggingface/huggingface.js";
+     const card = document.getElementById("pretrainPrStatus");
+     const label = document.getElementById("prStatusLabel");
+     const detail = document.getElementById("prStatusDetail");
+
+     try {
+       const headers = { "Accept": "application/vnd.github+json" };
+       const [prResponse, reviewsResponse] = await Promise.all([
+         fetch(`${api}/pulls/3033`, { headers }),
+         fetch(`${api}/pulls/3033/reviews?per_page=100`, { headers })
+       ]);
+       if (!prResponse.ok || !reviewsResponse.ok) throw new Error("GitHub API request failed");
+
+       const [pr, reviews] = await Promise.all([prResponse.json(), reviewsResponse.json()]);
+       const latestByReviewer = new Map();
+
+       for (const review of reviews) {
+         if (!review.user || review.state === "PENDING" || !review.submitted_at) continue;
+         const previous = latestByReviewer.get(review.user.login);
+         if (!previous || new Date(review.submitted_at) > new Date(previous.submitted_at)) {
+           latestByReviewer.set(review.user.login, review);
+         }
+       }
+
+       const latestReviews = [...latestByReviewer.values()];
+       const approvals = latestReviews.filter(r => r.state === "APPROVED").length;
+       const changesRequested = latestReviews.filter(r => r.state === "CHANGES_REQUESTED").length;
+
+       if (pr.merged) {
+         card.dataset.state = "merged"; label.textContent = "Merged";
+         detail.textContent = "Pretrain has been merged into the Hugging Face JS library registry.";
+       } else if (pr.state === "closed") {
+         card.dataset.state = "closed"; label.textContent = "Closed";
+         detail.textContent = "This pull request is closed and was not merged.";
+       } else if (changesRequested > 0) {
+         card.dataset.state = "changes"; label.textContent = "Changes requested";
+         detail.textContent = `${changesRequested} reviewer(s) requested changes. Open the PR to see their feedback.`;
+       } else if (approvals > 0) {
+         card.dataset.state = "approved"; label.textContent = "Approved";
+         detail.textContent = `${approvals} approval(s) recorded. The pull request has not necessarily been merged yet.`;
+       } else {
+         card.dataset.state = "pending"; label.textContent = "Awaiting review";
+         detail.textContent = "The pull request is open and waiting for an approval.";
+       }
+     } catch (error) {
+       card.dataset.state = "checking"; label.textContent = "Status unavailable";
+       detail.textContent = "Could not retrieve the live status. Check the pull request directly on GitHub.";
+     }
+   }
+
+   updatePretrainPRStatus();
+   window.setInterval(updatePretrainPRStatus, 60000);
+
+   if (window.Prism) Prism.highlightAll();
 </script>
 
 </body> </html>
