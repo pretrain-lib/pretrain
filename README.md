@@ -6,7 +6,6 @@
 </div>
 <br><br>
 
-
 `pretrain` is a PyTorch toolkit on top of 🤗 `transformers`, `diffusers`, `peft`, `accelerate` and `huggingface_hub`:
 
 - **Text-to-text models from scratch**: a modern Llama-style transformer (RMSNorm, RoPE, SwiGLU, grouped-query attention, Flash/SDPA attention, KV cache) with presets from 5M to 7B parameters. It exports to a standard Hugging Face `LlamaForCausalLM`.
