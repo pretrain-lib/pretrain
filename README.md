@@ -3,8 +3,8 @@
   <br>
   <span>Build, pretrain and fine-tune AI models, convert weights between formats, and find out what your GPU can train, all from one library.</span>
   <hr>
-  <br><br>
 </div>
+<br><br>
 
 `pretrain` is a PyTorch toolkit on top of 🤗 `transformers`, `diffusers`, `peft`, `accelerate` and `huggingface_hub`:
 
