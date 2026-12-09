@@ -6,6 +6,8 @@
 </div>
 <br><br>
 
+**Build, pretrain and fine-tune AI models, convert weights between formats, and find out what your GPU can train, all from one library.**
+
 `pretrain` is a PyTorch toolkit on top of 🤗 `transformers`, `diffusers`, `peft`, `accelerate` and `huggingface_hub`:
 
 - **Text-to-text models from scratch**: a modern Llama-style transformer (RMSNorm, RoPE, SwiGLU, grouped-query attention, Flash/SDPA attention, KV cache) with presets from 5M to 7B parameters. It exports to a standard Hugging Face `LlamaForCausalLM`.
@@ -19,7 +21,7 @@
 
 ```bash
 pip install pretrain                 # core
-pip install "pretrain[all]"          # + datasets, bitsandbytes (QLoRA / 8-bit Adam)
+pip install "pretrain[all]"          # + bitsandbytes (QLoRA / 8-bit Adam)
 ```
 
 Install the PyTorch build that matches your GPU first if you need a specific CUDA/ROCm version (see pytorch.org).
@@ -68,7 +70,53 @@ model, tok = pretrain_text("corpus.txt", preset="small", tokenizer="byte",
                            gradient_checkpointing=True, output_dir="runs/my-lm")
 ```
 
-Presets: `tiny`, `mini`, `small`, `base`, `medium`, `large`, `1b`, `3b`, `7b` (run `pretrain presets`). Data can be `.txt`, `.md`, `.jsonl` (`text` field), folders, raw strings, or `hf:<dataset>` (with the `datasets` extra).
+Presets: `tiny`, `mini`, `small`, `base`, `medium`, `large`, `1b`, `3b`, `7b` (run `pretrain presets`).
+
+### Choose the model size yourself
+
+```bash
+pretrain train-text --data corpus/ --params 80M --out runs/80m              # designs dim/layers/heads for ~80M
+pretrain train-text --data corpus/ --dim 640 --layers 12 --heads 10 --kv-heads 5 --mlp-dim 1792 --ctx 2048 --out runs/custom
+```
+
+```python
+pretrain_text("corpus/", params="80M", ...)                       # target parameter count
+pretrain_text("corpus/", dim=640, n_layers=12, n_heads=10, ...)  # explicit shape
+```
+
+### Mix local files with Hugging Face datasets
+
+`--data` takes files, folders and raw text. Add Hub datasets with `--hf` (repeat it), written as `repo[:config][@split][#text_field]`. Hub datasets are streamed, so use `--max-tokens` to cap very large ones.
+
+```bash
+pretrain train-text --data my_corpus/ \
+    --hf roneneldan/TinyStories \
+    --hf "Salesforce/wikitext:wikitext-103-raw-v1" \
+    --hf "wikimedia/wikipedia:20231101.ro#text" \
+    --max-tokens 2B --params 100M --tokenizer bpe --steps 20000 --out runs/mix
+```
+
+```python
+pretrain_text(["my_corpus/", "hf:roneneldan/TinyStories", "hf:Salesforce/wikitext:wikitext-103-raw-v1"],
+              params="100M", max_tokens=2_000_000_000)
+```
+
+### Is my data enough for this model?
+
+Before training, `pretrain` counts the tokens and compares them with the model size. The rule of thumb is ~20 tokens per parameter (Chinchilla). It also warns when the planned steps repeat the data more than ~4 times. Check without training:
+
+```bash
+pretrain check-data --data corpus/ --hf roneneldan/TinyStories --params 50M --steps 10000 -b 32 --seq-len 512
+```
+
+```
+✗ data check: 120.00M tokens for a 50.00M-param model = 2.4 tokens/param (too little; ~20 is compute-optimal)
+  for this model size you want ~1.00B tokens; this data suits ~6.00M params (preset 'tiny')
+  planned training: 163.84M tokens = 1.37 epochs
+  - the model will mostly memorize; get ~880.00M more tokens or use a smaller model (try --params 6.00M)
+```
+
+In training the check only warns by default. Use `--data-check error` to refuse to train on too little data, or `--data-check off` to skip it. `check-data` exits with code 2 when the data is not enough, which is handy in scripts. In Python: `pretrain.check_corpus(...)` or `pretrain.check_data(n_tokens, "50M")`.
 
 Lower-level API:
 
@@ -145,6 +193,15 @@ Notes: `.pt` files are loaded with `weights_only=True` for safety. GGUF quantiza
 | `distributed=True` | `--distributed` | multi-GPU via `accelerate launch -m pretrain.cli ...` |
 
 TF32 matmuls and cuDNN autotuning are switched on automatically, and AdamW uses the fused CUDA kernel when it can.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest
+python -m build        # dist/pretrain-*.whl and .tar.gz
+twine upload dist/*    # publish to PyPI
+```
 
 ## License
 
