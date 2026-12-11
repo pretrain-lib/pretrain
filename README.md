@@ -14,6 +14,8 @@
 - **GPU test**: measures TFLOPS (fp32/tf32/fp16/bf16) and memory bandwidth, optionally runs real training steps on growing models, and tells you which model sizes you can fully train, LoRA, QLoRA, or only run.
 - **Fast by default**: bf16/fp16 autocast with loss scaling, TF32, fused AdamW, 8-bit AdamW, Adafactor, gradient accumulation, gradient checkpointing, `torch.compile`, EMA, and multi-GPU through Accelerate. Every training run shows a **tqdm** progress bar with loss, LR, tokens/s and memory.
 
+**Let your agent use pretrain :** point to [https://pretrain-lib.github.io/pretrain/AGENTS.md](https://pretrain-lib.github.io/pretrain/AGENTS.md)
+
 ## Install
 
 ```bash
